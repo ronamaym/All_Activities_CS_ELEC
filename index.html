@@ -1,53 +1,94 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GWA Calculator</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wi-Fi Password DFA Analyzer</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
+  <header class="site-header">
     <div class="container">
-        <h2>Welcome To the GWA App Calculator</h2>
+      <p class="eyebrow">CS302 · AUTOMATA THEORY AND FORMAL LANGUAGES</p>
+      <h1>Wi-Fi Password DFA Analyzer</h1>
+      <p>A DFA-based lexical analyzer that reads standard ASCII one character at a time and accepts only MEDIUM and STRONG passwords.</p>
+    </div>
+  </header>
 
-        <div class="input-section">
-            <label for="numSubjects">Enter the number of subjects:</label>
-            <input type="number" id="numSubjects" min="1">
-            <button onclick="createSubjectInputs()">Set Subjects</button>
+  <main class="container">
+    <div class="dashboard">
+      <section class="card">
+        <h2>Test a password</h2>
+        <label for="password">Enter password</label>
+        <div class="input-row">
+          <input id="password" type="password" placeholder="Type a password..." autocomplete="off">
+          <button id="togglePassword" class="button button-light" type="button">Show</button>
+          <button id="analyzeButton" class="button" type="button">Analyze</button>
+        </div>
+        <p class="hint">The analyzer reads the input from left to right, one character at a time. Only standard ASCII (0x20–0x7E) is allowed; spaces and non-ASCII characters (extended ASCII, emoji, Unicode) are rejected.</p>
+
+        <div class="sample-buttons">
+          <button class="button button-light sample" data-value="abc">Try abc</button>
+          <button class="button button-light sample" data-value="abc123">Try abc123</button>
+          <button class="button button-light sample" data-value="Abc#1234">Try Abc#1234</button>
+          <button class="button button-light sample" data-value="ab">Try ab</button>
+          <button class="button button-light sample" data-value="my pass ab">Try my pass ab</button>
+          <button class="button button-light sample" data-value="pass😀123">Try pass😀123</button>
+          <button class="button button-light sample" data-value="café#123">Try café#123</button>
         </div>
 
-        <!-- Container for input fields -->
-        <div id="subjectInputs"></div>
+        <div class="result-panel" aria-live="polite">
+          <p class="result-caption">CLASSIFICATION RESULT</p>
+          <h3 id="resultValue">Waiting for input</h3>
+          <p id="resultDetail">Enter a password and select Analyze.</p>
+        </div>
+      </section>
 
-        <!-- Calculate button -->
-        <button id="calcBtn" class="calc-btn" onclick="calculateGradeReport()" style="display: none;">
-            Calculate Grade Report
-        </button>
+      <section class="card">
+        <h2>Classification hierarchy</h2>
+        <div class="rules">
+          <article class="rule"><span class="rule-number">1</span><div><strong>STRONG</strong><p>Accepted: 8+ characters with lowercase, uppercase, digit, and symbol.</p></div></article>
+          <article class="rule"><span class="rule-number">2</span><div><strong>MEDIUM</strong><p>Accepted: 6+ characters with at least one letter and one digit.</p></div></article>
+          <article class="rule"><span class="rule-number">3</span><div><strong>NON-ASCII</strong><p>Rejected: contains an emoji character.</p></div></article>
+          <article class="rule"><span class="rule-number">4</span><div><strong>NON-ASCII</strong><p>Rejected: contains a Unicode or extended ASCII character.</p></div></article>
+          <article class="rule"><span class="rule-number">5</span><div><strong>SPACES</strong><p>Rejected: contains a space character.</p></div></article>
+          <article class="rule"><span class="rule-number">6</span><div><strong>TOO SHORT AND WEAK</strong><p>Rejected: fewer than 3 characters.</p></div></article>
+          <article class="rule"><span class="rule-number">7</span><div><strong>WEAK</strong><p>Rejected: any other standard ASCII input with 3+ characters.</p></div></article>
+        </div>
+      </section>
     </div>
 
-        <div class="container" id="reportSection" style="display: none;">
-            <h3>========== GRADE REPORT ==========</h3>
-            <div class="report-header">
-                <span>Subject</span>
-                <span>Units</span>
-                <span>Grade</span>
-                <span>Hours</span>
-                <span>Remarks</span>
-            </div>
-            <!-- Report lines inserted here by JavaScript -->
-            <div id="reportLines"></div>
+    <section class="card trace-card" id="batchCard">
+      <h2>Batch analysis</h2>
+      <label for="batchCount">How many passwords do you want to check?</label>
+      <div class="input-row">
+        <input id="batchCount" type="number" min="1" max="20" value="3" inputmode="numeric">
+        <button id="batchSetup" class="button" type="button">Create fields</button>
+      </div>
+      <p id="batchMessage" class="hint" aria-live="polite">Choose a number from 1 to 20, then type each password.</p>
 
-            <div class="summary-box">
-                <h4>======= Summary output ======</h4>
-                <p class="adjust" id="outUnits">Total units: </p>
-                <p class="adjust" id="outPoints">Total Points: </p>
-                <p class="adjust" id="outHours">Total Hours: </p>
-                <p class="adjust" id="outGwa">GWA: </p>
-                <p class="adjust" id="outStanding">Standing: </p>
-            </div>
+      <div id="batchForm" hidden>
+        <div id="batchInputs" class="rules"></div>
+        <div class="sample-buttons">
+          <button id="batchAnalyze" class="button" type="button">Analyze all</button>
+          <button id="batchToggle" class="button button-light" type="button">Show</button>
+          <button id="batchClear" class="button button-light" type="button">Clear</button>
         </div>
+      </div>
 
-    <script src="grade.js"></script>
+      <div id="batchResults" aria-live="polite"></div>
+    </section>
+
+    <section class="card trace-card">
+      <div class="trace-heading">
+        <h2>DFA state trace</h2>
+        <p class="hint">One row for each character processed</p>
+      </div>
+      <div id="traceContainer" class="empty-state">The step-by-step state trace will appear here after analysis.</div>
+    </section>
+
+    <footer>Class project demonstration · Standard ASCII (0x20–0x7E) · No password is saved or transmitted</footer>
+  </main>
+  <script src="script.js"></script>
 </body>
 </html>
