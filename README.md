@@ -1,2 +1,2 @@
-# All_Activities_CS_ELEC
-This is just a Repository of all my coding activities in the CS ELEC Mobile programming project
+## Snippets
+A small collection of utility functions in several languages.
